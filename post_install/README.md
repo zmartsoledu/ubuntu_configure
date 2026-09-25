@@ -31,6 +31,7 @@ These scripts assume you have completed the unattended Ubuntu 24.04 installation
    - Installs the minimal Ubuntu desktop stack without snaps or flatpak dependencies.
 2. `3_post_graph.sh`
    - Switches to NetworkManager, installs fonts, PowerShell, the VS Code apt repo, and vendor-supplied builds of desktop apps (Postman, Draw.io, Discord, Slack, Telegram).
+   - The stage also runs `ai_development_tools.sh`, which installs Codex, GitHub Copilot, and Claude Code CLIs; Cursor; and the official ChatGPT/Codex and Claude desktop apps. Every AI product is best-effort: failures are written to `install.log` and the stage continues.
 3. `general.sh` & `docker.sh`
    - Already covered for server usage, but rerun if you skipped them earlier and now need desktop conveniences.
 
@@ -64,6 +65,10 @@ command -v flatpak >/dev/null && echo "flatpak still present"
 # Stage 3
 nmcli device
 code --version
+cursor --version
+codex --version
+copilot --version
+claude --version
 
 # Stage 5
 tlp-stat -s

@@ -136,15 +136,18 @@ apt_update
 apt_install_auto_yes firefox
 # Also install Microsoft Edge
 ./microsoft_edge.sh || func_print_warn_message "Microsoft Edge installation failed"
+./arduino.sh || func_print_warn_message "Arduino installation failed"
 
 # Tor browser (optional)
 if false; then
-	add_ppa micahflee/ppa
-	sudo apt update
-	apt_group_install_auto_yes "tor torbrowser-launcher"
-	echo "torbrowser-launcher --settings" >> run_manually.sh
+    sudo apt update
+    apt_group_install_auto_yes "tor"
+    sudo apt install -y flatpak
+    flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+    flatpak install -y flathub org.torproject.torbrowser-launcher
+    echo "flatpak run org.torproject.torbrowser-launcher" >> run_manually.sh
 else
-	echo -e "skipping tor browser installation\n"
+    echo -e "skipping tor browser installation\n"
 fi
 
 func_print_info_message "Installing optional desktop apps without flatpak..."
@@ -174,6 +177,8 @@ if [ -f "$TTF_DEB_FILE" ]; then
 	apt_group_install_auto_yes "$TTF_DEB_FILE"
 	rm -f "$TTF_DEB_FILE"
 fi
+
+
 
 apt autoremove -y
 

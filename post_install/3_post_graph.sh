@@ -193,6 +193,7 @@ fi
 ./wireshark.sh
 ./anaconda.sh
 ./visual_studio_code.sh
+./ai_development_tools.sh || func_print_warn_message "AI development tools installation failed unexpectedly; continuing"
 ./sensors.sh
 ./mic_noise_cancelling.sh
 ./nm_dns.sh

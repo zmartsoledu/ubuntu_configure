@@ -261,3 +261,37 @@ function custom_reboot() {
     echo ""
 }
 
+# Stop snap from doing anything (refreshes, installs, transitional debs pulling
+# snaps in) without purging it yet. Safe to call repeatedly and early, before
+# the first apt upgrade; 1_c_snap_cleanup.sh does the full purge afterwards.
+function func_block_snapd() {
+    func_print_info_message "Blocking snapd (mask + apt pin) before any upgrades"
+    if command -v snap >/dev/null 2>&1; then
+        snap list > /root/snap_list_backup.txt 2>/dev/null || true
+    fi
+    sudo systemctl disable --now snapd.service snapd.socket snapd.seeded.service snapd.apparmor.service >/dev/null 2>&1 || true
+    sudo systemctl mask snapd.service snapd.socket >/dev/null 2>&1 || true
+    sudo tee /etc/apt/preferences.d/no-snapd > /dev/null << 'EOF'
+Package: snapd
+Pin: release *
+Pin-Priority: -1
+EOF
+    func_print_ok_message "snapd blocked"
+}
+
+# Download a .deb and install it with apt so dependencies are resolved.
+function func_install_deb_from_url() {
+    local __name="$1"
+    local __url="$2"
+    local __tmp
+    __tmp=$(mktemp --suffix=.deb)
+    if curl -fsSL "$__url" -o "$__tmp"; then
+        chmod 644 "$__tmp"
+        sudo DEBIAN_FRONTEND=noninteractive apt-get install -y "$__tmp"
+        func_print_ok_fail_on_ret_code "$?" "deb_install: $__name"
+    else
+        func_print_fail_message "download failed: $__name ($__url)"
+    fi
+    rm -f "$__tmp"
+}
+

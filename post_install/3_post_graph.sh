@@ -13,7 +13,6 @@ rm -f /etc/apt/sources.list.d/vscode.list.* 2>/dev/null
 rm -f /usr/share/keyrings/microsoft.gpg 2>/dev/null
 # Remove duplicate VS Code sources but keep the one we'll create
 find /etc/apt/sources.list.d/ -type f \( -name '*vscode*' -o -name '*code*' \) ! -name 'vscode.list' -delete 2>/dev/null || true
-# Remove broken Slack repo
 
 install_deb_from_url() {
 	local name="$1"
@@ -96,39 +95,6 @@ PY
 	fi
 }
 
-install_discord() {
-	install_deb_from_url "Discord" "https://discord.com/api/download?platform=linux&format=deb"
-}
-
-install_telegram() {
-	func_print_info_message "Installing Telegram via direct download"
-	local tmpdir
-	tmpdir=$(mktemp -d)
-	if curl -fsSL "https://telegram.org/dl/desktop/linux" -o "$tmpdir/telegram.tar.xz"; then
-		rm -rf /opt/Telegram
-		mkdir -p /opt
-		tar -xJf "$tmpdir/telegram.tar.xz" -C /opt
-		chmod +x /opt/Telegram/Telegram
-		ln -sf /opt/Telegram/Telegram /usr/local/bin/telegram-desktop
-		cat > /usr/share/applications/telegram-desktop.desktop <<'EOF'
-[Desktop Entry]
-Name=Telegram Desktop
-Comment=Official desktop client for Telegram
-Exec=/opt/Telegram/Telegram -- %u
-Icon=/opt/Telegram/telegram.png
-Terminal=false
-Type=Application
-Categories=Network;InstantMessaging;
-MimeType=x-scheme-handler/tg;
-EOF
-		chmod 644 /usr/share/applications/telegram-desktop.desktop
-		func_print_ok_message "Telegram installed under /opt/Telegram"
-	else
-		func_print_fail_message "Failed to download Telegram"
-	fi
-	rm -rf "$tmpdir"
-}
-
 
 apt_update
 
@@ -173,21 +139,10 @@ update-alternatives --install /usr/bin/g++ g++ /usr/bin/g++-14 100
 func_print_info_message "Installing desktop apps without snap/flatpak..."
 install_postman
 install_drawio
-install_discord
-install_telegram
 
-# Apps that are back in apt repos for 24.04
-apt_group_install_auto_yes "ffmpeg pdftk-java"
-
-# PowerShell from Microsoft repo
-if ! which pwsh >/dev/null 2>&1; then
-	func_print_info_message "Installing PowerShell from Microsoft..."
-	wget -q "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/packages-microsoft-prod.deb"
-	dpkg -i packages-microsoft-prod.deb
-	rm -f packages-microsoft-prod.deb
-	apt_update
-	apt_install_auto_yes powershell
-fi
+# apt/vendor replacements for snap apps: Firefox, Thunderbird, ffmpeg, pdftk,
+# PowerShell, Slack, Discord, Telegram
+./snap_replacements.sh core || func_print_warn_message "snap replacement apps failed; continuing"
 
 ./solarize.sh
 ./wireshark.sh

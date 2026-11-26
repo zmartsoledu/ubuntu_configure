@@ -155,6 +155,25 @@ Pin: release *
 Pin-Priority: -1
 EOF
 
+# Keep Firefox/Thunderbird profiles: move them from ~/snap to the deb locations
+# (~/.mozilla, ~/.thunderbird) before ~/snap is deleted below
+for home_dir in /home/*; do
+    [ -d "$home_dir/snap" ] || continue
+    owner=$(stat -c %U "$home_dir")
+    for app in "firefox:.mozilla/firefox" "thunderbird:.thunderbird"; do
+        src="$home_dir/snap/${app%%:*}/common/${app#*:}"
+        dst="$home_dir/${app#*:}"
+        if [ -d "$src" ] && [ ! -e "$dst" ]; then
+            print_info "Migrating $src -> $dst"
+            mkdir -p "$(dirname "$dst")"
+            mv "$src" "$dst"
+            rm -f "$dst"/*/lock "$dst"/*/.parentlock
+            chown -R "$owner:" "$dst"
+            [ "$(dirname "$dst")" != "$home_dir" ] && chown "$owner:" "$(dirname "$dst")"
+        fi
+    done
+done
+
 # Clean up filesystem remnants
 print_info "Cleaning up snap/flatpak directories and mount units"
 rm -rf /snap /var/snap /var/lib/snapd /var/cache/snapd || true

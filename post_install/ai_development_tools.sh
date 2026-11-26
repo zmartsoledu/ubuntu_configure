@@ -152,12 +152,43 @@ install_claude_desktop() {
 	return 0
 }
 
+# Start a desktop app at every user's login via /etc/xdg/autostart. A user can
+# override or disable it with a same-named file in ~/.config/autostart.
+add_login_autostart() {
+	local file="/etc/xdg/autostart/$1.desktop"
+	local name=$2
+	local exec_cmd=$3
+	local delay=$4
+
+	if ! command -v "$exec_cmd" >/dev/null 2>&1; then
+		func_print_warn_message "$name autostart skipped: $exec_cmd not installed"
+		return 0
+	fi
+	cat > "$file" <<EOF
+[Desktop Entry]
+Type=Application
+Name=$name
+Comment=Start $name at login
+Exec=$exec_cmd
+Icon=$exec_cmd
+TryExec=$exec_cmd
+Terminal=false
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=$delay
+EOF
+	chmod 644 "$file"
+	func_print_ok_message "$name starts at login"
+	return 0
+}
+
 install_npm_cli "Codex" "@openai/codex@latest" codex
 install_copilot_cli
 install_claude_cli
 install_cursor
 install_chatgpt_desktop
 install_claude_desktop
+add_login_autostart com.anthropic.Claude "Claude" claude-desktop 10
+add_login_autostart chatgpt "ChatGPT" chatgpt 15
 
 func_print_info_message "script end $(basename "$0")"
 exit 0

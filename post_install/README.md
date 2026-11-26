@@ -12,12 +12,12 @@ These scripts assume you have completed the unattended Ubuntu 24.04 installation
    - Lets you create or reuse a sudoer, immediately reset that account’s password, rename the host, rotate the LUKS passphrase, optionally remove the bootstrap account (deleting it outright when possible or writing `remove_bootstrap_user.sh` next to the scripts so Stage 1_b—or you manually—can finish the job), and launch `luks_autounlock.sh` for USB/YubiKey unlock.
 2. *(After reboot, log in as the new admin; any deferred bootstrap-user removal will be handled automatically when you run 1_b.)*
 3. `1_b_upgrade_after_first_boot.sh`
-   - Runs `remove_bootstrap_user.sh` automatically if it exists, then performs the full system upgrade + firmware refresh.
+   - Runs `remove_bootstrap_user.sh` automatically if it exists, blocks snapd (masks its units and pins it at `Pin-Priority: -1` via `func_block_snapd`) so the upgrade cannot refresh or pull in snaps, then performs the full system upgrade + firmware refresh.
    - Configures NetworkManager/netplan early via `netplan_nm.sh` (backups original configs with _ suffix for easy recovery).
 4. `1_c_snap_cleanup.sh`
-   - Stops every snapd unit/socket, backs up `snap list`, purges each snap (core snaps included), removes snapd/flatpak packages, pins them at `Pin-Priority: -1`, cleans all snap/flatpak directories, deletes the PATH hook, and reloads systemd units so nothing snap-related lingers.
+   - Stops every snapd unit/socket, backs up `snap list`, purges each snap (core snaps included), removes snapd/flatpak packages, pins them at `Pin-Priority: -1`, moves Firefox/Thunderbird profiles out of `~/snap` into `~/.mozilla` / `~/.thunderbird` first, cleans all snap/flatpak directories, deletes the PATH hook, and reloads systemd units so nothing snap-related lingers.
 5. `1_d_server_extras.sh`
-   - Installs foundational tooling plus GitHub Copilot CLI (`copilot`) and the baseline Wi-Fi/Bluetooth stack (wireless-tools, firmware, bluez) so every server starts with networking hardware ready.
+   - Installs foundational tooling plus Azure CLI (`azure.sh`, Microsoft apt repo), GitHub CLI (`github_cli.sh`, GitHub's apt repo), GitHub Copilot CLI (`copilot`) and the baseline Wi-Fi/Bluetooth stack (wireless-tools, firmware, bluez) so every server starts with networking hardware ready.
 
 ## Stage 2 – Graphics preparation
 
@@ -30,15 +30,22 @@ These scripts assume you have completed the unattended Ubuntu 24.04 installation
 1. `gnome_desktop.sh`
    - Installs the minimal Ubuntu desktop stack without snaps or flatpak dependencies.
 2. `3_post_graph.sh`
-   - Switches to NetworkManager, installs fonts, PowerShell, the VS Code apt repo, and vendor-supplied builds of desktop apps (Postman, Draw.io, Discord, Slack, Telegram).
-   - The stage also runs `ai_development_tools.sh`, which installs Codex, GitHub Copilot, and Claude Code CLIs; Cursor; and the official ChatGPT/Codex and Claude desktop apps. Every AI product is best-effort: failures are written to `install.log` and the stage continues.
+   - Switches to NetworkManager, installs fonts, the VS Code apt repo, Microsoft Edge, and vendor-supplied builds of Postman and Draw.io.
+   - Runs `snap_replacements.sh core`, which installs apt or vendor-official replacements for apps Ubuntu ships as snaps: Firefox and Thunderbird (Mozilla team PPA, pinned above the snap transitional debs, plus an AppArmor override so Firefox can use its newer `~/.config/mozilla` profile folder), ffmpeg, pdftk-java, PowerShell (Microsoft repo), Slack, Discord and Telegram.
+   - The stage also runs `ai_development_tools.sh`, which installs Codex, GitHub Copilot, and Claude Code CLIs; Cursor; and the official ChatGPT/Codex and Claude desktop apps, and sets both desktop apps to start at login (`/etc/xdg/autostart`; a same-named file in `~/.config/autostart` overrides it per user). Every AI product is best-effort: failures are written to `install.log` and the stage continues.
 3. `general.sh` & `docker.sh`
+   - `docker.sh` installs Ubuntu's `docker.io` (removing the Docker snap if present, since the snap can't bind-mount host paths such as `/opt`). `chrome.sh` re-enables Google's apt repo after Ubuntu release upgrades so Chrome keeps updating.
    - Already covered for server usage, but rerun if you skipped them earlier and now need desktop conveniences.
+
+## Replacing snap apps on an existing machine
+
+`sudo ./snap_replacements.sh all` installs every snap replacement above in one go. Run it after `1_c_snap_cleanup.sh` (or after disabling snapd by hand) on a machine that already lost its snap apps. LXD, microk8s, Multipass and Canonical Livepatch are snap-only and have no replacement here; use `docker.sh`, `vagrant.sh`, `virtualbox.sh` or `libvirt_kvm.sh` instead. GitHub Copilot has no Linux desktop app; `ai_development_tools.sh` installs its CLI, and the VS Code extension covers the editor.
 
 ## Stage 4 – Optional desktop applications
 
 - `4_graph_optionals.sh`
-  - Adds browsers, communication tools, and media utilities strictly from apt repos or upstream tarballs. Edit the script to tailor the list before executing.
+  - Runs `snap_replacements.sh optional` for Shotcut, cool-retro-term, magic-wormhole, speedtest-cli, Teams for Linux, Azure Storage Explorer and doctl.
+  - Adds communication tools, media utilities, Arduino, and the supported Linux mBlock experience. `mblock.sh` invokes the reusable `mlink.sh` installer and adds an application launcher for the Linux-supported web editor. `mlink.sh` follows Makeblock's latest-package redirect, validates the downloaded Debian package, and logs upstream failures without stopping the stage. Edit the script to tailor the list before executing.
 
 ## Stage 5 – Laptop extras
 

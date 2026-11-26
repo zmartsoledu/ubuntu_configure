@@ -24,4 +24,13 @@ apt --fix-broken install -y || true
 rm -f google-chrome-stable_current_amd64.deb
 cd -
 
+# Chrome updates through Google's apt repo. Ubuntu release upgrades write it as
+# "Enabled: no", which freezes Chrome until it nags that it needs updating.
+if [ -f /etc/apt/sources.list.d/google-chrome.sources ]; then
+	sed -i 's/^Enabled: *no/Enabled: yes/' /etc/apt/sources.list.d/google-chrome.sources
+fi
+apt-get update -y || true
+apt-get install -y --only-upgrade google-chrome-stable || true
+func_print_info_message "chrome version: $(google-chrome-stable --version 2>/dev/null)"
+
 func_print_info_message "script end `basename "$0"`"

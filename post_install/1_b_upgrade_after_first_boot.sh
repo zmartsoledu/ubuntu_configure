@@ -20,6 +20,9 @@ fi
 ln -sf /bin/bash /bin/sh
 
 rm -rf err.log
+# block snap before the first upgrade so it can't refresh or pull snaps in;
+# 1_c_snap_cleanup.sh purges it fully after the reboot
+func_block_snapd
 apt_upgrade
 
 sudo rmmod floppy >/dev/null 2>&1

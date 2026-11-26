@@ -9,6 +9,13 @@ source ./common_bash_funcs.sh
 
 apt_update
 
+# The docker snap can't bind-mount host paths such as /opt (e.g. the H1T_Apps
+# yocto_sdk volume); only Ubuntu's docker.io is supported here
+if command -v snap >/dev/null 2>&1 && snap list docker >/dev/null 2>&1; then
+	echo "removing the docker snap"
+	sudo snap remove --purge docker
+fi
+
 # Remove any old docker installations
 echo "attempting to remove old docker packages"
 sudo DEBIAN_FRONTEND=noninteractive apt-get remove -y --purge docker docker-engine docker.io containerd runc >/dev/null 2>&1

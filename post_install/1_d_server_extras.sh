@@ -59,6 +59,7 @@ echo "sudo update-grub" >> run_manually.sh
 ./general.sh
 ./docker.sh
 ./azure.sh
+./github_cli.sh
 ./groups.sh
 
 install_copilot_cli
